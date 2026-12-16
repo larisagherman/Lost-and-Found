@@ -41,7 +41,10 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
+                List.of(
+                        "http://localhost:5173",
+                        "http://127.0.0.1:5173"
+                )
         );
 
         configuration.setAllowedMethods(
@@ -61,6 +64,29 @@ public class SecurityConfig {
         source.registerCorsConfiguration("/**", configuration);
 
         return source;
+//        CorsConfiguration configuration = new CorsConfiguration();
+//
+//        configuration.setAllowedOrigins(
+//                List.of("http://localhost:5173")
+//        );
+//
+//        configuration.setAllowedMethods(
+//                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+//        );
+//
+//        configuration.setAllowedHeaders(
+//                List.of("Content-Type", "X-CSRF-TOKEN", "Accept")
+//        );
+//
+//        // Required for browser session cookies such as JSESSIONID.
+//        configuration.setAllowCredentials(true);
+//
+//        UrlBasedCorsConfigurationSource source =
+//                new UrlBasedCorsConfigurationSource();
+//
+//        source.registerCorsConfiguration("/**", configuration);
+//
+//        return source;
     }
     @Bean
     SecurityFilterChain securityFilterChain(
