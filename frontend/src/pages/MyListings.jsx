@@ -67,7 +67,7 @@ function MyListings({ setUser }) {
         try {
             const updatedItem = await changeItemReportStatus(
                 id,
-                'CLOSED'
+                'COMPLETED'
             )
 
             setItems((previousItems) =>
