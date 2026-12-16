@@ -9,6 +9,10 @@ import ItemDetails from './pages/ItemDetails'
 import Login from './pages/Login'
 import VerifyLogin from './pages/VerifyLogin'
 import CreateItem from './pages/CreateItem'
+import MyListings from './pages/MyListings'
+import EditItem from './pages/EditItem'
+import UserProfile from './pages/UserProfile'
+import AdminDashboard from './pages/AdminDashboard'
 
 import { getCurrentUser } from './services/authService'
 
@@ -103,6 +107,24 @@ function App() {
           }
         />
         <Route
+          path="/items/:id/edit"
+          element={
+            authLoading ? (
+              <main className="create-item-page">
+                <p>Checking authentication...</p>
+              </main>
+            ) : user ? (
+              <EditItem setUser={setUser} />
+            ) : (
+              <Navigate
+                to="/login"
+                state={{ from: location.pathname + location.search }}
+                replace
+              />
+            )
+          }
+        />
+        <Route
           path="/login"
           element={
             authLoading ? (
@@ -127,6 +149,67 @@ function App() {
               <Navigate to="/" replace />
             ) : (
               <VerifyLogin setUser={setUser} />
+            )
+          }
+        />
+        <Route
+          path="/my-listings"
+          element={
+            authLoading ? (
+              <main className="browse-page">
+                <p>Checking authentication...</p>
+              </main>
+            ) : user ? (
+              <MyListings
+                user={user}
+                setUser={setUser}
+              />
+            ) : (
+              <Navigate
+                to="/login"
+                state={{ from: location.pathname + location.search }}
+                replace
+              />
+            )
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            authLoading ? (
+              <main className="browse-page">
+                <p>Checking authentication...</p>
+              </main>
+            ) : user ? (
+              <UserProfile user={user} />
+            ) : (
+              <Navigate
+                to="/login"
+                state={{ from: location.pathname + location.search }}
+                replace
+              />
+            )
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            authLoading ? (
+              <main className="browse-page">
+                <p>Checking authentication...</p>
+              </main>
+            ) : user ? (
+              user.role === 'ADMIN' ? (
+                <AdminDashboard />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            ) : (
+              <Navigate
+                to="/login"
+                state={{ from: location.pathname + location.search }}
+                replace
+              />
             )
           }
         />

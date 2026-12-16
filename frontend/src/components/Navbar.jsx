@@ -36,6 +36,12 @@ function Navbar({ user, setUser, authLoading }) {
       <div className="navbar-links">
         <Link to="/">Home</Link>
         <Link to="/items">Browse Items</Link>
+        {user && (
+          <Link to="/my-listings">My Listings</Link>
+        )}
+        {user?.role === 'ADMIN' && (
+          <Link to="/admin">Admin Dashboard</Link>
+        )}
       </div>
 
       <div className="navbar-auth">
@@ -43,9 +49,9 @@ function Navbar({ user, setUser, authLoading }) {
           <span>Loading...</span>
         ) : user ? (
           <>
-            <span className="user-name">
+            <Link to="/profile" className="user-name">
               {user.displayName}
-            </span>
+            </Link>
 
             <button
               type="button"
