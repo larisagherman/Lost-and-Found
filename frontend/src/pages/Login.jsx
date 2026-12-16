@@ -41,7 +41,7 @@ function Login() {
                         ✦
                     </div>
 
-                    <h1>Student Login</h1>
+                    <h1>University Login</h1>
 
                     <p>
                         Enter your university email to receive
@@ -62,7 +62,7 @@ function Login() {
                         type="email"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
-                        placeholder="name@student.upt.ro"
+                        placeholder="name@university.ro"
                         autoComplete="email"
                         required
                     />
@@ -82,7 +82,7 @@ function Login() {
                 )}
 
                 <div className="auth-footer">
-                    For UPT and UVT students
+                    For registered UPT and UVT accounts
                 </div>
 
             </div>

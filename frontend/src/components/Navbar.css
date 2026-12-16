@@ -67,6 +67,13 @@
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.user-name:hover {
+  color: #234575;
+  text-decoration: underline;
 }
 
 .login-button {

@@ -11,6 +11,8 @@ import VerifyLogin from './pages/VerifyLogin'
 import CreateItem from './pages/CreateItem'
 import MyListings from './pages/MyListings'
 import EditItem from './pages/EditItem'
+import UserProfile from './pages/UserProfile'
+import AdminDashboard from './pages/AdminDashboard'
 
 import { getCurrentUser } from './services/authService'
 
@@ -162,6 +164,46 @@ function App() {
                 user={user}
                 setUser={setUser}
               />
+            ) : (
+              <Navigate
+                to="/login"
+                state={{ from: location.pathname + location.search }}
+                replace
+              />
+            )
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            authLoading ? (
+              <main className="browse-page">
+                <p>Checking authentication...</p>
+              </main>
+            ) : user ? (
+              <UserProfile user={user} />
+            ) : (
+              <Navigate
+                to="/login"
+                state={{ from: location.pathname + location.search }}
+                replace
+              />
+            )
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            authLoading ? (
+              <main className="browse-page">
+                <p>Checking authentication...</p>
+              </main>
+            ) : user ? (
+              user.role === 'ADMIN' ? (
+                <AdminDashboard />
+              ) : (
+                <Navigate to="/" replace />
+              )
             ) : (
               <Navigate
                 to="/login"
