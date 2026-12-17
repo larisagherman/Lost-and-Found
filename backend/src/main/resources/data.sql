@@ -1,3 +1,16 @@
+-- Keep the database constraint aligned with the current report statuses.
+-- Historical terminal statuses become COMPLETED; OPEN reports stay OPEN.
+ALTER TABLE item_report
+    DROP CONSTRAINT IF EXISTS item_report_item_report_status_check;
+
+UPDATE item_report
+SET item_report_status = 'COMPLETED'
+WHERE item_report_status IN ('RESOLVED', 'CLOSED');
+
+ALTER TABLE item_report
+    ADD CONSTRAINT item_report_item_report_status_check
+    CHECK (item_report_status IN ('OPEN', 'COMPLETED'));
+
 -- Institutions
 INSERT INTO institution (name, code, is_active)
 VALUES
@@ -5,7 +18,7 @@ VALUES
     ('West University of Timisoara', 'UVT', TRUE)
 ON CONFLICT (code) DO NOTHING;
 
--- Faculties are linked by institution code so the seed does not depend on generated IDs.
+-- Faculties are linked by institution code, so these rows do not depend on generated IDs.
 INSERT INTO faculty (name, code, institution_id)
 SELECT seed.name, seed.code, institution.id
 FROM (VALUES
@@ -32,8 +45,7 @@ FROM (VALUES
 JOIN institution ON institution.code = seed.institution_code
 ON CONFLICT (code) DO NOTHING;
 
--- Sample users. Passwords are intentionally not included because the current
--- Users entity has no password/authentication field.
+-- Demo accounts. Students and admins must exist here to request email login links.
 INSERT INTO users (display_name, email, role, institution_id, faculty_id)
 SELECT seed.display_name,
        seed.email,
@@ -53,12 +65,14 @@ LEFT JOIN faculty ON faculty.code = seed.faculty_code
     AND faculty.institution_id = institution.id
 ON CONFLICT (email) DO NOTHING;
 
--- Reports belong to a user. Institution and faculty are available through
--- the reporter relationship, avoiding duplicate foreign keys on the report.
+-- Demo reports. Each linked lost/found pair is reported by different students,
+-- so the owner of the lost report can claim the other student's found report.
+-- The verification clue is intentionally absent from public item_details.
 INSERT INTO item_report (
     reporter_id,
     item_name,
     item_details,
+    private_verification_details,
     category,
     colour,
     brand,
@@ -71,6 +85,7 @@ INSERT INTO item_report (
 SELECT reporter.id,
        seed.item_name,
        seed.item_details,
+       seed.private_verification_details,
        seed.category,
        seed.colour,
        seed.brand,
@@ -80,20 +95,30 @@ SELECT reporter.id,
        seed.item_report_status,
        seed.created_at
 FROM (VALUES
-    ('Black laptop', '15-inch laptop with a small sticker on the lid', 'ELECTRONICS', 'Black', 'Lenovo', 'UPT Library, first floor', TIMESTAMP '2026-10-14 10:30:00', 'LOST', 'OPEN', TIMESTAMP '2026-10-14 12:00:00', 'ana.popescu@student.upt.ro'),
-    ('Blue student backpack', 'Contains two notebooks and a water bottle', 'BAGS', 'Blue', 'Eastpak', 'UVT Central Building, room 214', TIMESTAMP '2026-10-15 15:00:00', 'LOST', 'OPEN', TIMESTAMP '2026-10-15 16:10:00', 'elena.stan@student.uvt.ro'),
-    ('Silver keys', 'Three keys on a red fabric keyring', 'PERSONAL belongings', 'Silver', NULL, 'UPT Faculty of Automation and Computers', TIMESTAMP '2026-10-16 08:45:00', 'FOUND', 'OPEN', TIMESTAMP '2026-10-16 09:15:00', 'mihai.ionescu@student.upt.ro'),
-    ('Wireless earbuds', 'White charging case with a scratch on the front', 'ELECTRONICS', 'White', 'Samsung', 'UVT cafeteria', TIMESTAMP '2026-10-16 13:20:00', 'FOUND', 'OPEN', TIMESTAMP '2026-10-16 14:00:00', 'vlad.dumitrescu@student.uvt.ro'),
-    ('Student ID card', 'Name partly visible; card belongs to a UPT student', 'DOCUMENTS', NULL, NULL, 'UPT main entrance', TIMESTAMP '2026-10-17 09:00:00', 'FOUND', 'OPEN', TIMESTAMP '2026-10-17 09:20:00', 'lostfound.admin@upt.ro'),
-    ('Green hoodie', 'Size M, white logo on the chest', 'CLOTHING', 'Green', 'Nike', 'UVT Sports Hall', TIMESTAMP '2026-10-17 18:30:00', 'LOST', 'OPEN', TIMESTAMP '2026-10-17 19:00:00', 'vlad.dumitrescu@student.uvt.ro'),
-    ('Red water bottle', 'Metal bottle with a dent near the bottom', 'PERSONAL belongings', 'Red', 'Hydro Flask', 'UVT Library reading room', TIMESTAMP '2026-10-18 11:15:00', 'FOUND', 'OPEN', TIMESTAMP '2026-10-18 11:45:00', 'elena.stan@student.uvt.ro'),
-    ('Calculator', 'Scientific calculator with initials written on the back', 'STUDY MATERIALS', 'Black', 'Casio', 'UPT Faculty of Civil Engineering, room 105', TIMESTAMP '2026-10-18 14:40:00', 'LOST', 'OPEN', TIMESTAMP '2026-10-18 15:10:00', 'ana.popescu@student.upt.ro'),
-    ('Keyring with three keys', 'Three silver keys on a red fabric keyring', 'PERSONAL belongings', 'Silver', NULL, 'UPT Faculty of Automation and Computers', TIMESTAMP '2026-10-15 08:30:00', 'LOST', 'OPEN', TIMESTAMP '2026-10-15 10:00:00', 'ana.popescu@student.upt.ro'),
-    ('Wireless earbuds case', 'White Samsung earbuds case with a scratch on the front', 'ELECTRONICS', 'White', 'Samsung', 'UVT cafeteria', TIMESTAMP '2026-10-16 12:50:00', 'LOST', 'OPEN', TIMESTAMP '2026-10-16 14:10:00', 'vlad.dumitrescu@student.uvt.ro'),
-    ('Metal water bottle', 'Red Hydro Flask bottle with a dent near the bottom', 'PERSONAL belongings', 'Red', 'Hydro Flask', 'UVT Library reading room', TIMESTAMP '2026-10-18 10:45:00', 'LOST', 'OPEN', TIMESTAMP '2026-10-18 11:50:00', 'elena.stan@student.uvt.ro')
+    -- UPT linked-claim demo: Ana lost these keys; Mihai found them.
+    ('Keyring with three keys', 'Three silver keys on a metal ring; one key has a square head.', NULL, 'PERSONAL_BELONGINGS', 'Silver', NULL, 'UPT Faculty of Automation and Computers, room 204', TIMESTAMP '2026-12-01 08:15:00', 'LOST', 'OPEN', TIMESTAMP '2026-12-01 08:35:00', 'ana.popescu@student.upt.ro'),
+    ('Silver keys', 'Three silver keys on a metal ring.', 'The keyring has a red fabric loop with a visibly frayed end.', 'PERSONAL_BELONGINGS', 'Silver', NULL, 'UPT Faculty of Automation and Computers, room 204', TIMESTAMP '2026-12-01 11:10:00', 'FOUND', 'OPEN', TIMESTAMP '2026-12-01 11:30:00', 'mihai.ionescu@student.upt.ro'),
+
+    -- UPT unmatched lost report: useful for showing My Reports and editing/closing.
+    ('Black laptop', '15-inch Lenovo laptop with a small round sticker on the lid.', NULL, 'ELECTRONICS', 'Black', 'Lenovo', 'UPT Library, first floor', TIMESTAMP '2026-12-02 10:20:00', 'LOST', 'OPEN', TIMESTAMP '2026-12-02 10:40:00', 'ana.popescu@student.upt.ro'),
+
+    -- UPT found item with no matching lost report: claims can omit lostItemReportId.
+    ('Student ID card', 'Student ID card found near the UPT main entrance.', 'Admin: verify the printed name and photo in person. Do not request or store the full ID number.', 'DOCUMENTS', NULL, NULL, 'UPT main entrance', TIMESTAMP '2026-12-03 09:00:00', 'FOUND', 'OPEN', TIMESTAMP '2026-12-03 09:20:00', 'lostfound.admin@upt.ro'),
+
+    -- UVT linked-claim demo: Elena lost these earbuds; Vlad found them.
+    ('Wireless earbuds case', 'White Samsung earbuds with their charging case.', NULL, 'ELECTRONICS', 'White', 'Samsung', 'UVT cafeteria', TIMESTAMP '2026-12-04 09:00:00', 'LOST', 'OPEN', TIMESTAMP '2026-12-04 09:15:00', 'elena.stan@student.uvt.ro'),
+    ('Wireless earbuds', 'White Samsung earbuds and charging case found in the cafeteria.', 'There is a small crescent-shaped scratch on the inside of the charging-case lid.', 'ELECTRONICS', 'White', 'Samsung', 'UVT cafeteria', TIMESTAMP '2026-12-04 10:30:00', 'FOUND', 'OPEN', TIMESTAMP '2026-12-04 10:50:00', 'vlad.dumitrescu@student.uvt.ro'),
+
+    -- Second UVT linked pair: Vlad lost the bottle; Elena found it.
+    ('Metal water bottle', 'Red Hydro Flask metal bottle.', NULL, 'PERSONAL_BELONGINGS', 'Red', 'Hydro Flask', 'UVT Library reading room', TIMESTAMP '2026-12-05 13:15:00', 'LOST', 'OPEN', TIMESTAMP '2026-12-05 13:30:00', 'vlad.dumitrescu@student.uvt.ro'),
+    ('Red water bottle', 'Red Hydro Flask bottle found in the library reading room.', 'There is a small crescent-shaped dent on the underside near the rim.', 'PERSONAL_BELONGINGS', 'Red', 'Hydro Flask', 'UVT Library reading room', TIMESTAMP '2026-12-05 14:00:00', 'FOUND', 'OPEN', TIMESTAMP '2026-12-05 14:20:00', 'elena.stan@student.uvt.ro'),
+
+    -- UVT unmatched lost report for report-management demonstration.
+    ('Blue student backpack', 'Blue Eastpak backpack with two notebooks and a water bottle inside.', NULL, 'BAGS', 'Blue', 'Eastpak', 'UVT Central Building, room 214', TIMESTAMP '2026-12-06 15:00:00', 'LOST', 'OPEN', TIMESTAMP '2026-12-06 15:15:00', 'elena.stan@student.uvt.ro')
 ) AS seed(
     item_name,
     item_details,
+    private_verification_details,
     category,
     colour,
     brand,
@@ -114,33 +139,8 @@ WHERE NOT EXISTS (
       AND existing.item_report_type = seed.item_report_type
 );
 
--- Suggested matches for three of the found reports. The ID card intentionally
--- remains unmatched because there is no corresponding lost report in the seed.
-INSERT INTO match_item (
-    lost_item_report_id,
-    found_item_report_id,
-    match_status,
-    created_at
-)
-SELECT lost.id,
-       found.id,
-       'SUGGESTED',
-       TIMESTAMP '2026-10-20 09:00:00'
-FROM (
-    VALUES
-        ('Keyring with three keys', 'Silver keys'),
-        ('Wireless earbuds case', 'Wireless earbuds'),
-        ('Metal water bottle', 'Red water bottle')
-) AS pairs(lost_item_name, found_item_name)
-JOIN item_report lost
-    ON lost.item_name = pairs.lost_item_name
-   AND lost.item_report_type = 'LOST'
-JOIN item_report found
-    ON found.item_name = pairs.found_item_name
-   AND found.item_report_type = 'FOUND'
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM match_item existing
-    WHERE existing.lost_item_report_id = lost.id
-      AND existing.found_item_report_id = found.id
-);
+-- Claims are deliberately not seeded. Submit them during the demo so the
+-- teacher can see PENDING -> APPROVED/REJECTED -> COMPLETED/CANCELLED live.
+-- MatchItem rows are also not seeded: the current API does not expose a way
+-- for students to retrieve suggested matches. The claim request explicitly
+-- carries the optional lostItemReportId instead.
